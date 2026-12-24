@@ -1,3 +1,4 @@
+![C++ Build and Tests](https://github.com/Nerphin235/rest-c/actions/workflows/ci.yml/badge.svg)
 # Описание проекта (REST-API C++ RBAC)
 
 Проект собирается **без внешних зависимостей** (кроме SQLite) и работает
@@ -32,9 +33,12 @@
 
 ```
 REST-API/
+├── .github/workflows/ci.yml                Сборка и тесты на GitHub Actions
 ├── CMakeLists.txt                          Сборка
 ├── main.cpp                                Точка входа + middleware
 ├── README.md                               Этот файл
+├── tests/
+│   └── test_variant_mine.cpp               Unit-тесты варианта (T01-T24)
 └── src/
     ├── json.hpp                            Сборка JSON-ответов
     ├── crypto.hpp                          SHA-256, пароли, токены
@@ -46,11 +50,12 @@ REST-API/
     │
     ├── modules/
     │   ├── example/
-    │   │   └── stats.hpp                   Демо: статистика (как пример)
+    │   │   └── stats.hpp                   Демо: статистика
     │   └── individual/
-    │       ├── task.hpp                    Каркас индивидуального задания (не трогать)
-    │       ├── variant_roi.hpp             Пример: ROMI/ROAS
-    │       └── README.md                   ТЗ-Инструкция к выполнению
+    │       ├── task.hpp                    HTTP-маршруты расчёта
+    │       ├── variant_mine.hpp            Показатели рыночной активности акций
+    │       ├── variant_tests.hpp           Unit-тесты варианта
+    │       └── README.md                   ТЗ и требования к сдаче
     │
     └── lib/
         ├── httplib.h                       Сторонний HTTP-движок
@@ -59,6 +64,35 @@ REST-API/
 
 
 ---
+
+## Индивидуальный модуль variant_mine
+
+Индивидуальный модуль находится в файле:
+
+`src/modules/individual/variant_mine.hpp`
+
+Для проверки корректности реализации подготовлены автоматизированные тесты:
+
+`tests/test_variant_mine.cpp`
+
+Тестовый набор включает 24 проверки (T01–T24): контрольный расчёт, сравнения с отраслевыми ориентирами и средним объёмом, границы цены и объёма, ошибки JSON и защиту от деления на ноль.
+
+Сборка и запуск тестов
+
+```bash
+g++ -std=c++17 -I. -Wall -Wextra -Wpedantic -Werror tests/test_variant_mine.cpp -o variant_tests
+./variant_tests
+```
+
+Для сборки через CMake (Windows — компилятор MSVC, Linux — gcc):
+
+```bash
+cmake -S . -B build
+cmake --build build --config Debug --verbose
+ctest --test-dir build -C Debug --output-on-failure
+```
+
+Ожидаемый результат: 24/24 passed. Встроенный административный маршрут `/api/v1.1/admin/run-tests` также запускает проверки варианта.
 
 ## Быстрый старт
 
@@ -231,7 +265,42 @@ Remove-Item data\rest.db
 При следующем запуске схема пересоздастся, стартовые пользователи
 появятся снова.
 
----
+## Вариант: рыночная активность акций
+
+`POST /api/v1.1/works/calc-individual` принимает JSON-объект со следующими обязательными полями: `price`, `earnings_per_share`, `sales_per_share`, `book_value_per_share`, `trading_volume`, `average_trading_volume`, `industry_pe`, `industry_ps`, `industry_pb`.
+
+Пример:
+
+```json
+{
+  "price": 100,
+  "earnings_per_share": 5,
+  "sales_per_share": 40,
+  "book_value_per_share": 50,
+  "trading_volume": 500000,
+  "average_trading_volume": 400000,
+  "industry_pe": 18,
+  "industry_ps": 3,
+  "industry_pb": 2
+}
+```
+
+Успешный расчёт возвращает `pe = 20`, `ps = 2.5`, `pb = 2`, статусы и сравнения с ориентирами. Неположительная прибыль или балансовая стоимость дают `null` для соответствующего мультипликатора. Нулевой ориентир отключает сравнение.
+
+Расчёт требует Bearer-токен. Сначала выполните вход, затем передайте выданный токен:
+
+```bash
+curl -X POST http://localhost:8080/api/v1.1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"user1","password":"user1"}'
+
+curl -X POST http://localhost:8080/api/v1.1/works/calc-individual \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <TOKEN>" \
+  -d '{"price":100,"earnings_per_share":5,"sales_per_share":40,"book_value_per_share":50,"trading_volume":500000,"average_trading_volume":400000,"industry_pe":18,"industry_ps":3,"industry_pb":2}'
+```
+
+Сервер записывает успешный расчёт в общую таблицу `works`. В текущем учебном проекте `GET /api/v1.1/history` общедоступен и включает записи расчётов. Не используйте этот учебный сервис для закрытых входных данных.
 
 ## Лицензия
 
