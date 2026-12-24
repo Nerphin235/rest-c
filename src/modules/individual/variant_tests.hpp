@@ -31,13 +31,13 @@ inline std::vector<std::pair<std::string, bool>> run() {
     std::vector<std::pair<std::string, bool>> tests;
     const auto good = parse(body());
     const auto result = calculate(good);
-    const auto near = [](double a, double b) { return std::fabs(a - b) < 1e-9; };
+    const auto isNear = [](double a, double b) { return std::fabs(a - b) < 1e-9; };
     const auto invalid = [](const std::string& text) { return !validate(parse(text)).empty(); };
 
     tests.emplace_back("Stock: parse valid JSON", validate(good).empty());
-    tests.emplace_back("Stock: P/E = 20", result.pe_available && near(result.pe, 20.0));
-    tests.emplace_back("Stock: P/S = 2.5", result.ps_available && near(result.ps, 2.5));
-    tests.emplace_back("Stock: P/B = 2", result.pb_available && near(result.pb, 2.0));
+    tests.emplace_back("Stock: P/E = 20", result.pe_available && isNear(result.pe, 20.0));
+    tests.emplace_back("Stock: P/S = 2.5", result.ps_available && isNear(result.ps, 2.5));
+    tests.emplace_back("Stock: P/B = 2", result.pb_available && isNear(result.pb, 2.0));
     tests.emplace_back("Stock: P/E comparison above", result.pe_vs_industry == "above");
     tests.emplace_back("Stock: P/S comparison below", result.ps_vs_industry == "below");
     tests.emplace_back("Stock: P/B comparison equal", result.pb_vs_industry == "equal");
