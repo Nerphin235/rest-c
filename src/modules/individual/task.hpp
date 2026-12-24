@@ -13,8 +13,8 @@
 // ────────────────────────────────────────────────────────────────────────────
 // ПОДКЛЮЧИТЕ СВОЙ ВАРИАНТ ЗДЕСЬ (замените одну строку).
 // ────────────────────────────────────────────────────────────────────────────
-#include "variant_roi.hpp"
-// #include "variant_mine.hpp"
+// The project README requires using the student's individual variant.
+#include "variant_mine.hpp"
 
 namespace Individual {
     using namespace std;
@@ -41,9 +41,15 @@ namespace Individual {
             auto out = TaskVariant::calculate(in);
             string result = TaskVariant::to_json(out);
 
-            db_run("INSERT INTO works (user_id,datetime,input_json,result_json) "
-                   "VALUES (?,?,?,?);",
-                   {to_string(uid), now_iso(), req.body, result});
+            if (!db_run("INSERT INTO works (user_id,datetime,input_json,result_json) "
+                        "VALUES (?,?,?,?);",
+                        {to_string(uid), now_iso(), req.body, result})) {
+                JObj error;
+                error.str("error", "Could not save calculation");
+                res.status = 500;
+                res.set_content(error.str(), "application/json");
+                return;
+            }
             res.set_content(result, "application/json");
         });
 
