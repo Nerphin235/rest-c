@@ -19,6 +19,8 @@
 #include "../json.hpp"
 #include "../crypto.hpp"
 #include "auth.hpp"
+#include "../modules/individual/variant_mine.hpp"
+#include "../modules/individual/variant_tests.hpp"
 
 namespace Public {
     using namespace std;
@@ -101,6 +103,7 @@ namespace Public {
             double mode = 0; int maxf = 0;
             for (auto& [k, c] : freq) if (c > maxf) { maxf = c; mode = k; }
             string h = hash_password("test");
+            const auto stockTests = TaskVariantTests::run();
 
             vector<pair<string,bool>> tests = {
                 {"DB handle active",             db != nullptr},
@@ -124,6 +127,7 @@ namespace Public {
                 {"Config: TTL > 0",              TOKEN_TTL_SECONDS > 0},
                 {"Config: MAX_HISTORY > 0",      MAX_HISTORY_LIMIT > 0},
             };
+            tests.insert(tests.end(), stockTests.begin(), stockTests.end());
 
             int passed = 0;
             JArr cases;
@@ -136,11 +140,12 @@ namespace Public {
                 cases.add(o.str());
             }
 
+            const int totalTests = static_cast<int>(tests.size());
             JObj rep;
-            rep.str("status", passed == 20 ? "success" : "failed");
-            rep.int_("total_tests", 20);
+            rep.str("status", passed == totalTests ? "success" : "failed");
+            rep.int_("total_tests", totalTests);
             rep.int_("passed", passed);
-            rep.int_("failed", 20 - passed);
+            rep.int_("failed", totalTests - passed);
             rep.raw("test_cases", cases.str());
             res.set_content(rep.str(), "application/json");
         });
